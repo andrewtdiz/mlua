@@ -336,6 +336,16 @@ impl StdError for Error {
 }
 
 impl Error {
+    #[cfg(feature = "luau")]
+    #[cold]
+    pub fn stack_reservation_failed(top: i32, amount: i32) -> Self {
+        if amount > ffi::LUAI_MAXCSTACK - top {
+            Self::StackError
+        } else {
+            Self::MemoryError("not enough memory to grow the Lua stack".into())
+        }
+    }
+
     /// Creates a new `RuntimeError` with the given message.
     #[inline]
     pub fn runtime<S: fmt::Display>(message: S) -> Self {

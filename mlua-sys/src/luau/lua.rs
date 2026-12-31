@@ -9,7 +9,7 @@ use std::{mem, ptr};
 pub const LUA_MULTRET: c_int = -1;
 
 // Max number of Lua stack slots
-const LUAI_MAXCSTACK: c_int = 1000000;
+pub const LUAI_MAXCSTACK: c_int = 1000000;
 
 // Number of valid Lua userdata tags
 pub const LUA_UTAG_LIMIT: c_int = 128;

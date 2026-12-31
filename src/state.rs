@@ -1106,6 +1106,12 @@ impl Lua {
         }
     }
 
+    #[cfg(feature = "luau")]
+    pub fn take_failed_allocation_size(&self) -> Option<usize> {
+        let lua = self.lock();
+        unsafe { (*MemoryState::get(lua.main_state())).take_failed_allocation_size() }
+    }
+
     /// Sets a memory limit (in bytes) on this Lua state.
     ///
     /// Once an allocation occurs that would pass this memory limit, a `Error::MemoryError` is
@@ -1119,7 +1125,8 @@ impl Lua {
             match MemoryState::get(lua.state()) {
                 mem_state if !mem_state.is_null() => {
                     let prev_limit = (*mem_state).set_memory_limit(limit);
-                    (*lua.extra.get()).unlikely_memory_error = (*mem_state).memory_limit() == 0;
+                    (*lua.extra.get()).unlikely_memory_error =
+                        !cfg!(feature = "luau") && (*mem_state).memory_limit() == 0;
                     Ok(prev_limit)
                 }
                 _ => Err(Error::MemoryControlNotAvailable),
