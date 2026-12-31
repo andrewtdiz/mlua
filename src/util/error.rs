@@ -318,7 +318,7 @@ pub(crate) unsafe extern "C-unwind" fn error_traceback(state: *mut ffi::lua_Stat
     // Luau calls error handler for memory allocation errors, skip it
     // See https://github.com/luau-lang/luau/issues/880
     #[cfg(feature = "luau")]
-    if MemoryState::limit_reached(state) {
+    if MemoryState::allocation_failed(state) {
         return 1;
     }
 
