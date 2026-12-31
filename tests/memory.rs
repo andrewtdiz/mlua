@@ -70,18 +70,23 @@ fn test_result_reference_exhaustion() -> Result<()> {
     lua.gc_stop();
     lua.set_memory_limit(1)?;
 
+    let expected_error = |error: &Error| match error {
+        Error::MemoryError(_) => cfg!(feature = "luau"),
+        Error::StackError => !cfg!(feature = "luau"),
+        _ => false,
+    };
     let mut refs = Vec::new();
     loop {
         match f.call::<Table>(()) {
             Ok(table) => refs.push(table),
-            Err(Error::StackError) => break,
+            Err(err) if expected_error(&err) => break,
             Err(err) => return Err(err),
         }
     }
 
     // The first result can be retained, but the second must fail and release the first.
     drop(refs.pop().unwrap());
-    assert!(matches!(f.call::<MultiValue>(()), Err(Error::StackError)));
+    assert!(expected_error(&f.call::<MultiValue>(()).unwrap_err()));
     f.call::<Table>(())?;
     lua.set_memory_limit(0)?;
     assert_eq!(f.call::<MultiValue>(())?.len(), 2);

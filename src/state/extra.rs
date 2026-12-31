@@ -304,6 +304,15 @@ impl ExtraData {
         if self.ref_stack_top >= self.ref_stack_size {
             let mut inc = self.ref_stack_size; // Try to double stack size
             while inc > 0 && !self.check_ref_stack(inc + REF_STACK_RESERVE) {
+                #[cfg(feature = "luau")]
+                {
+                    let top = ffi::lua_gettop(self.ref_thread);
+                    let error = Error::stack_reservation_failed(top, inc + REF_STACK_RESERVE);
+                    if !matches!(error, Error::StackError) {
+                        ffi::lua_pop(self.ref_thread, 1);
+                        return Err(error);
+                    }
+                }
                 inc /= 2;
             }
             if inc == 0 {

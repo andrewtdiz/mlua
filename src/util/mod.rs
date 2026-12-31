@@ -28,14 +28,15 @@ pub(crate) unsafe fn assert_stack(state: *mut ffi::lua_State, amount: c_int) {
     mlua_assert!(ffi::lua_checkstack(state, amount) != 0, "out of stack space");
 }
 
-// Checks that Lua has enough free stack space and returns `Error::StackError` on failure.
 #[inline]
 pub(crate) unsafe fn check_stack(state: *mut ffi::lua_State, amount: c_int) -> Result<()> {
-    if ffi::lua_checkstack(state, amount) == 0 {
-        Err(Error::StackError)
-    } else {
-        Ok(())
+    if ffi::lua_checkstack(state, amount) != 0 {
+        return Ok(());
     }
+    #[cfg(feature = "luau")]
+    return Err(Error::stack_reservation_failed(ffi::lua_gettop(state), amount));
+    #[cfg(not(feature = "luau"))]
+    Err(Error::StackError)
 }
 
 pub(crate) struct StackGuard {
